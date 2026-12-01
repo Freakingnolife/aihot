@@ -15,6 +15,7 @@ import { registerFeeds } from "./routes/feeds.ts";
 import { registerStatic } from "./routes/static.ts";
 import { registerMcp } from "./routes/mcp.ts";
 import { sendProblem } from "./http/respond.ts";
+import { countReaderRequest } from "./usage.ts";
 
 export async function buildApp(): Promise<FastifyInstance> {
   const app = Fastify({
@@ -34,6 +35,7 @@ export async function buildApp(): Promise<FastifyInstance> {
   app.addHook("onResponse", async (req, reply) => {
     const path = (req.raw.url ?? "").split("?")[0] ?? "/";
     // The reverse proxy logs every request; the process only notes the slow and the failed.
+    countReaderRequest(req.method, path, reply.statusCode, req.headers["user-agent"]);
     const ms = Math.round(reply.elapsedTime);
     if (reply.statusCode >= 500 || (ms >= 1000 && path !== "/api/mcp" && !path.startsWith("/api/img-proxy"))) {
       req.log.warn({ method: req.method, path, status: reply.statusCode, ms }, "request");
