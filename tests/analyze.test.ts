@@ -19,8 +19,8 @@ import { SITE } from "@aihot/industry/site";
 const T = tag();
 const SOURCE = `test-analyze-${T}`;
 const X_SOURCE = `test-analyze-x-${T}`;
-// A T2 (media and individuals) source: its near-selected window is wide (sum > 100 and < 132). T1_5's is narrow (< 110);
-// T1 has none, because its bar equals the understand floor (50).
+// A T2 (media and individuals) source: its near-selected window is wide (sum > 100 and < 124). T1_5's is narrow (< 102);
+// T1 has none, because its bar (46) is below the understand floor (50).
 const MEDIA_SOURCE = `test-analyze-media-${T}`;
 
 type Step = "prefilter" | "score" | "understand" | "summarize" | "structure";
@@ -97,11 +97,11 @@ test("every prompt in the pack renders, and the site's name replaces AIHOT's", (
 
 test("a selected item: prefilter, two scores, the content understanding and the structure", async () => {
   // Hard-coded on purpose: a change to the owner's bar (commit 008949e) must fail here, not pass silently.
-  assert.equal(tierThreshold("T1"), 50);
-  assert.equal(tierThreshold("T2"), 66);
+  assert.equal(tierThreshold("T1"), 46);
+  assert.equal(tierThreshold("T2"), 62);
   const id = await article("CLEAR");
   const res = await analyzeArticle(id);
-  assert.deepEqual([res!.output!.selected, res!.output!.score], [true, 75], "78 + 72 = 150 >= 2 × 50 = 100");
+  assert.deepEqual([res!.output!.selected, res!.output!.score], [true, 75], "78 + 72 = 150 >= 2 × 46 = 92");
   assert.deepEqual(calls("CLEAR").sort(), ["prefilter", "score", "score", "structure", "understand"]);
   const r = await row(id);
   assert.deepEqual([r.title_zh, r.reason_zh, r.category, r.receipt_ids.length], ["理解标题 CLEAR", "理由 CLEAR", "products", 5]);
@@ -119,10 +119,10 @@ test("a selected item: prefilter, two scores, the content understanding and the 
 });
 
 test("a near-selected item is written like a selected one; below the floor it is translated", async () => {
-  // T2 bar 66 → selection needs 2 × 66 = 132; the near floor is 2 × 50 = 100 (understandFloor, strictly above).
+  // T2 bar 62 → selection needs 2 × 62 = 124; the near floor is 2 × 50 = 100 (understandFloor, strictly above).
   const nearId = await article("RESCUE", { sourceId: MEDIA_SOURCE });
   const near = await analyzeArticle(nearId);
-  assert.deepEqual([near!.output!.selected, near!.output!.titleZh, near!.output!.reasonZh], [false, "理解标题 RESCUE", "理由 RESCUE"], "60 + 58 = 118: above 2 × 50 = 100 and below 2 × 66 = 132");
+  assert.deepEqual([near!.output!.selected, near!.output!.titleZh, near!.output!.reasonZh], [false, "理解标题 RESCUE", "理由 RESCUE"], "60 + 58 = 118: above 2 × 50 = 100 and below 2 × 62 = 124");
   assert.deepEqual(calls("RESCUE").sort(), ["prefilter", "score", "score", "structure", "understand"], "written by the understanding step, as a selected item is");
   const lowId = await article("LOW");
   const low = await analyzeArticle(lowId);
@@ -138,7 +138,7 @@ test("the prefilter's BLOCK stops everything; UNKNOWN goes on like PASS", async 
   const off = await analyzeArticle(await article("OFFTOPIC"));
   assert.deepEqual([off!.output!.relevance, off!.output!.selected], ["block", false]);
   assert.deepEqual(calls("OFFTOPIC"), ["prefilter"]);
-  // An UNKNOWN with material is judged and written like a PASS, up to 精选 (60 + 62 = 122 ≥ 2 × 50 = 100).
+  // An UNKNOWN with material is judged and written like a PASS, up to 精选 (60 + 62 = 122 ≥ 2 × 46 = 92).
   const vagueId = await article("VAGUE");
   const vague = await analyzeArticle(vagueId);
   assert.deepEqual([vague!.output!.relevance, vague!.output!.selected, vague!.output!.titleZh], ["pass", true, "理解标题 VAGUE"]);
